@@ -1,6 +1,7 @@
 import os
 import pytest
 import re
+from xml.etree import ElementTree
 
 from click.testing import CliRunner
 
@@ -289,6 +290,29 @@ Contents of file2.txt
 </documents>
 """
         assert expected.strip() == actual.strip()
+
+
+@pytest.mark.parametrize(
+    "args,stdin",
+    [
+        (["a.txt", "b.txt", "a.txt"], None),
+        (["a.txt", "b.txt"], "a.txt\n"),
+    ],
+)
+def test_cxml_repeated_first_path(tmpdir, args, stdin):
+    with tmpdir.as_cwd():
+        tmpdir.join("a.txt").write("one")
+        tmpdir.join("b.txt").write("two")
+        result = CliRunner().invoke(cli, ["--cxml", *args], input=stdin)
+
+    assert result.exit_code == 0
+    root = ElementTree.fromstring(result.output)
+    assert root.tag == "documents"
+    assert [(doc.get("index"), doc.findtext("source")) for doc in root] == [
+        ("1", "a.txt"),
+        ("2", "b.txt"),
+        ("3", "a.txt"),
+    ]
 
 
 @pytest.mark.parametrize("arg", ("-o", "--output"))
