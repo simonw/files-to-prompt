@@ -439,3 +439,22 @@ def test_markdown(tmpdir, option):
             "`````\n"
         )
         assert expected.strip() == actual.strip()
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_missing_stdin_path_preserves_output(tmpdir, existing):
+    runner = CliRunner()
+    with tmpdir.as_cwd():
+        tmpdir.join("valid.txt").write("valid contents")
+        target = tmpdir.join("output.txt")
+        if existing:
+            target.write("existing contents")
+        result = runner.invoke(
+            cli, ["valid.txt", "--output", "output.txt"], input="missing.txt\n"
+        )
+        assert result.exit_code == 2
+        assert "Path does not exist: missing.txt" in result.output
+        if existing:
+            assert target.read() == "existing contents"
+        else:
+            assert not target.exists()
