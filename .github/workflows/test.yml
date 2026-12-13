@@ -22,6 +22,11 @@ jobs:
     - name: Install dependencies
       run: |
         pip install '.[test]'
+    - name: Check a permission-denied read on Linux
+      if: matrix.python-version == '3.13'
+      run: |
+        GOBIN="$RUNNER_TEMP/bin" go install -tags noebpf github.com/ab069/agentfw/cmd/agentfw@c4127531aa05c15d10ed3051e104d515279b813c
+        bash tests/landlock.sh "$RUNNER_TEMP/bin/agentfw"
     - name: Run tests
       run: |
         pytest
