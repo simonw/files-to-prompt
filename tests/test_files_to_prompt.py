@@ -7,6 +7,28 @@ from click.testing import CliRunner
 from files_to_prompt.cli import cli
 
 
+@pytest.mark.parametrize("scan_directory", [False, True])
+def test_unreadable_file_does_not_stop_output(tmp_path, monkeypatch, scan_directory):
+    denied = tmp_path / "a-denied.txt"
+    readable = tmp_path / "b-readable.txt"
+    denied.write_text("private fixture")
+    readable.write_text("public fixture")
+    real_open = open
+
+    def open_input(path, *args, **kwargs):
+        if os.fspath(path) == str(denied):
+            raise PermissionError("fixture is unreadable")
+        return real_open(path, *args, **kwargs)
+
+    monkeypatch.setattr("files_to_prompt.cli.open", open_input, raising=False)
+    paths = [str(tmp_path)] if scan_directory else [str(denied), str(readable)]
+    result = CliRunner().invoke(cli, paths)
+    assert result.exit_code == 0
+    assert f"Skipping file {denied} due to PermissionError" in result.output
+    assert "public fixture" in result.output
+    assert "private fixture" not in result.output
+
+
 def filenames_from_cxml(cxml_string):
     "Return set of filenames from <source>...</source> tags"
     return set(re.findall(r"<source>(.*?)</source>", cxml_string))
