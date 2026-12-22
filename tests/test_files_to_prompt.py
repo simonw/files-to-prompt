@@ -445,6 +445,10 @@ def test_markdown(tmpdir, option):
     "filename, language",
     (
         ("script.PY", "python"),
+        ("algorithm.C", "cpp"),
+        ("dir.with.dot/ALGO.C", "cpp"),
+        ("algorithm.c", "c"),
+        ("algorithm.CPP", "cpp"),
         ("folder.with.dot/code.Js", "javascript"),
         ("py", ""),
         ("c", ""),
