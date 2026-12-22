@@ -85,7 +85,8 @@ def print_as_xml(writer, path, content, line_numbers):
 
 
 def print_as_markdown(writer, path, content, line_numbers):
-    lang = EXT_TO_LANG.get(path.split(".")[-1], "")
+    extension = os.path.splitext(path)[1][1:]
+    lang = "cpp" if extension == "C" else EXT_TO_LANG.get(extension.lower(), "")
     # Figure out how many backticks to use
     backticks = "```"
     while backticks in content:

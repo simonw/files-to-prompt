@@ -439,3 +439,32 @@ def test_markdown(tmpdir, option):
             "`````\n"
         )
         assert expected.strip() == actual.strip()
+
+
+@pytest.mark.parametrize(
+    "filename, language",
+    (
+        ("script.PY", "python"),
+        ("algorithm.C", "cpp"),
+        ("dir.with.dot/ALGO.C", "cpp"),
+        ("algorithm.c", "c"),
+        ("algorithm.CPP", "cpp"),
+        ("folder.with.dot/code.Js", "javascript"),
+        ("py", ""),
+        ("c", ""),
+        ("code.py", "python"),
+        ("unknown.xyz", ""),
+    ),
+)
+def test_markdown_language_filename_extension(tmpdir, filename, language):
+    runner = CliRunner()
+    content = "Text with ``` already inside"
+    with tmpdir.as_cwd():
+        path = os.path.dirname(filename)
+        if path:
+            os.makedirs(path)
+        with open(filename, "w") as f:
+            f.write(content)
+        result = runner.invoke(cli, [filename, "--markdown"])
+        assert result.exit_code == 0
+        assert result.output == f"{filename}\n````{language}\n{content}\n````\n"
