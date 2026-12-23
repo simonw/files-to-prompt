@@ -459,3 +459,20 @@ def test_gitignore_anchored_directory_rule(tmpdir):
         assert result.exit_code == 0
         assert "staticfiles/app.css" not in result.output
         assert "included.txt" in result.output
+
+
+def test_nested_gitignore_rule_does_not_apply_outside_its_directory(tmpdir):
+    runner = CliRunner()
+    with tmpdir.as_cwd():
+        os.makedirs("test_dir/cache")
+        with open("test_dir/cache/.gitignore", "w") as f:
+            f.write("*\n")
+        with open("test_dir/cache/ignored.txt", "w") as f:
+            f.write("ignored")
+        with open("test_dir/included.txt", "w") as f:
+            f.write("included")
+
+        result = runner.invoke(cli, ["test_dir", "-c"])
+        assert result.exit_code == 0
+        assert "cache/ignored.txt" not in result.output
+        assert "included.txt" in result.output

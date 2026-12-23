@@ -35,12 +35,14 @@ def should_ignore(path, gitignore_rules):
             continue
         if dir_only and not os.path.isdir(path):
             continue
+        try:
+            relative = os.path.relpath(path, base_dir) if base_dir else path
+        except ValueError:
+            continue
+        relative = relative.replace(os.sep, "/")
+        if relative == ".." or relative.startswith("../"):
+            continue
         if anchored or "/" in pattern:
-            try:
-                relative = os.path.relpath(path, base_dir)
-            except ValueError:
-                relative = path
-            relative = relative.replace(os.sep, "/")
             if fnmatch(relative, pattern) or relative.startswith(pattern + "/"):
                 return True
         elif fnmatch(os.path.basename(path), pattern):
