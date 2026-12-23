@@ -308,13 +308,15 @@ def cli(
     if output_file:
         fp = open(output_file, "w", encoding="utf-8")
         writer = lambda s: print(s, file=fp)
+    claude_xml_open = False
     for path in paths:
         if not os.path.exists(path):
             raise click.BadArgumentUsage(f"Path does not exist: {path}")
         if not ignore_gitignore:
             gitignore_rules.extend(read_gitignore(os.path.dirname(path)))
-        if claude_xml and path == paths[0]:
+        if claude_xml and not claude_xml_open:
             writer("<documents>")
+            claude_xml_open = True
         process_path(
             path,
             extensions,
