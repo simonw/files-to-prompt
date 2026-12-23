@@ -439,3 +439,40 @@ def test_markdown(tmpdir, option):
             "`````\n"
         )
         assert expected.strip() == actual.strip()
+
+
+def test_gitignore_anchored_directory_rule(tmpdir):
+    runner = CliRunner()
+    with tmpdir.as_cwd():
+        os.makedirs("test_dir/staticfiles")
+        os.makedirs("test_dir/src/staticfiles")
+        with open("test_dir/.gitignore", "w") as f:
+            f.write("/staticfiles/\nsrc/staticfiles/\n")
+        with open("test_dir/staticfiles/app.css", "w") as f:
+            f.write("body {}")
+        with open("test_dir/src/staticfiles/app.css", "w") as f:
+            f.write("body {}")
+        with open("test_dir/included.txt", "w") as f:
+            f.write("included")
+
+        result = runner.invoke(cli, ["test_dir", "-c"])
+        assert result.exit_code == 0
+        assert "staticfiles/app.css" not in result.output
+        assert "included.txt" in result.output
+
+
+def test_nested_gitignore_rule_does_not_apply_outside_its_directory(tmpdir):
+    runner = CliRunner()
+    with tmpdir.as_cwd():
+        os.makedirs("test_dir/cache")
+        with open("test_dir/cache/.gitignore", "w") as f:
+            f.write("*\n")
+        with open("test_dir/cache/ignored.txt", "w") as f:
+            f.write("ignored")
+        with open("test_dir/included.txt", "w") as f:
+            f.write("included")
+
+        result = runner.invoke(cli, ["test_dir", "-c"])
+        assert result.exit_code == 0
+        assert "cache/ignored.txt" not in result.output
+        assert "included.txt" in result.output
