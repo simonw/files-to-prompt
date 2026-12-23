@@ -25,10 +25,25 @@ EXT_TO_LANG = {
 
 
 def should_ignore(path, gitignore_rules):
-    for rule in gitignore_rules:
-        if fnmatch(os.path.basename(path), rule):
-            return True
-        if os.path.isdir(path) and fnmatch(os.path.basename(path) + "/", rule):
+    for base_dir, rule in gitignore_rules:
+        if not rule or rule.startswith("#"):
+            continue
+        dir_only = rule.endswith("/")
+        anchored = rule.startswith("/")
+        pattern = rule.strip("/")
+        if not pattern:
+            continue
+        if dir_only and not os.path.isdir(path):
+            continue
+        if anchored or "/" in pattern:
+            try:
+                relative = os.path.relpath(path, base_dir)
+            except ValueError:
+                relative = path
+            relative = relative.replace(os.sep, "/")
+            if fnmatch(relative, pattern) or relative.startswith(pattern + "/"):
+                return True
+        elif fnmatch(os.path.basename(path), pattern):
             return True
     return False
 
@@ -125,7 +140,9 @@ def process_path(
                 files = [f for f in files if not f.startswith(".")]
 
             if not ignore_gitignore:
-                gitignore_rules.extend(read_gitignore(root))
+                gitignore_rules.extend(
+                    (root, rule) for rule in read_gitignore(root)
+                )
                 dirs[:] = [
                     d
                     for d in dirs
@@ -312,7 +329,10 @@ def cli(
         if not os.path.exists(path):
             raise click.BadArgumentUsage(f"Path does not exist: {path}")
         if not ignore_gitignore:
-            gitignore_rules.extend(read_gitignore(os.path.dirname(path)))
+            gitignore_rules.extend(
+                (os.path.dirname(path), rule)
+                for rule in read_gitignore(os.path.dirname(path))
+            )
         if claude_xml and path == paths[0]:
             writer("<documents>")
         process_path(
