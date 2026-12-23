@@ -439,3 +439,12 @@ def test_markdown(tmpdir, option):
             "`````\n"
         )
         assert expected.strip() == actual.strip()
+
+
+def test_missing_stdin_path_does_not_truncate_output(tmp_path):
+    output = tmp_path / "prompt.txt"
+    output.write_text("last good export")
+    runner = CliRunner()
+    result = runner.invoke(cli, ["-o", str(output)], input="missing.txt\n")
+    assert result.exit_code != 0
+    assert output.read_text() == "last good export"
