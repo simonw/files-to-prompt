@@ -439,3 +439,13 @@ def test_markdown(tmpdir, option):
             "`````\n"
         )
         assert expected.strip() == actual.strip()
+
+
+def test_cxml_repeated_path_has_single_documents_wrapper(tmp_path):
+    p = tmp_path / "sample.txt"
+    p.write_text("hello")
+    runner = CliRunner()
+    result = runner.invoke(cli, ["--cxml", str(p), str(p)])
+    assert result.exit_code == 0
+    assert result.output.count("<documents>") == 1
+    assert result.output.count("</documents>") == 1

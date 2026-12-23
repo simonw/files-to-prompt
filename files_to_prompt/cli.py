@@ -313,8 +313,9 @@ def cli(
             raise click.BadArgumentUsage(f"Path does not exist: {path}")
         if not ignore_gitignore:
             gitignore_rules.extend(read_gitignore(os.path.dirname(path)))
-        if claude_xml and path == paths[0]:
+        if claude_xml and not claude_xml_open:
             writer("<documents>")
+            claude_xml_open = True
         process_path(
             path,
             extensions,
